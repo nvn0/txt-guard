@@ -1,0 +1,4 @@
+{
+    "target": "/home/alpha/Desktop/passwords.txt",
+    "whitelist": ["/usr/bin/obsidian", "/usr/bin/zed"]
+}
