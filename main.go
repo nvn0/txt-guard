@@ -24,7 +24,7 @@ type Config struct {
 
 type Process struct {
 	PID  int
-	PPID string
+	PPID string // parent PID
 	Name string
 	Path string
 }
@@ -129,21 +129,13 @@ func main() {
 		log.Fatal("Configuration error: ", err)
 	}
 
-	logFile, err := os.OpenFile(
-		"access.log",
-		os.O_CREATE|os.O_APPEND|os.O_WRONLY,
-		0600,
-	)
+	logFile, err := os.OpenFile("access.log", os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0600)
 	if err != nil {
 		log.Fatal(err)
 	}
 	defer logFile.Close()
 
-	logger := log.New(
-		logFile,
-		"",
-		log.LstdFlags|log.Lmicroseconds,
-	)
+	logger := log.New(logFile, "", log.LstdFlags|log.Lmicroseconds)
 
 	if os.Geteuid() != 0 {
 		log.Fatal("Run this program with sudo.")
@@ -198,15 +190,10 @@ func main() {
 
 			eventLen := int(binary.NativeEndian.Uint32(event[0:4]))
 			version := event[4]
-			eventFD := int(int32(
-				binary.NativeEndian.Uint32(event[16:20]),
-			))
-			pid := int(int32(
-				binary.NativeEndian.Uint32(event[20:24]),
-			))
+			eventFD := int(int32(binary.NativeEndian.Uint32(event[16:20])))
+			pid := int(int32(binary.NativeEndian.Uint32(event[20:24])))
 
-			if eventLen < metadataSize ||
-				eventLen > n-offset {
+			if eventLen < metadataSize||eventLen > n-offset {
 				log.Fatal("Invalid fanotify event")
 			}
 
