@@ -141,7 +141,7 @@ func main() {
 		log.Fatal("Run this program with sudo.")
 	}
 
-	// FAN_CLASS_CONTENT is required for permission events.
+	// FAN_CLASS_CONTENT is required for permission events. fanFD inicia a comunicação com o subsistema fanotify do kernel
 	fanFD, err := unix.FanotifyInit(
 		uint(unix.FAN_CLOEXEC|unix.FAN_CLASS_CONTENT),
 		uint(unix.O_RDONLY|unix.O_CLOEXEC),
@@ -151,11 +151,11 @@ func main() {
 	}
 	defer unix.Close(fanFD)
 
-	// Monitor only the configured file.
+	// Monitor only the configured file. Identifica o ficheiro através do inode e recebe um file descriptor quando à uma tentiva de abertura
 	err = unix.FanotifyMark(
 		fanFD,
 		unix.FAN_MARK_ADD|unix.FAN_MARK_INODE,
-		uint64(unix.FAN_OPEN_PERM),
+		uint64(unix.FAN_OPEN_PERM),// parte responsável por pedir autorização sobre a abertura do ficheiro, e coloca o processo que está a abrir em fila do fanotify, ficando "bloqueado"
 		unix.AT_FDCWD,
 		cfg.Target,
 	)
@@ -170,7 +170,7 @@ func main() {
 	fmt.Println()
 
 	reader := bufio.NewReader(os.Stdin)
-	buffer := make([]byte, 8192)
+	buffer := make([]byte, 8192) // serve para receber os eventos do kernel com info de aberturas do ficheiro
 
 	for {
 		n, err := unix.Read(fanFD, buffer)
@@ -190,7 +190,7 @@ func main() {
 
 			eventLen := int(binary.NativeEndian.Uint32(event[0:4]))
 			version := event[4]
-			eventFD := int(int32(binary.NativeEndian.Uint32(event[16:20])))
+			eventFD := int(int32(binary.NativeEndian.Uint32(event[16:20]))) // file descriptor de evento recebido q faz referencia à tentiva de acesso ao ficheiro
 			pid := int(int32(binary.NativeEndian.Uint32(event[20:24])))
 
 			if eventLen < metadataSize||eventLen > n-offset {
