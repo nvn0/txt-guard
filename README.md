@@ -20,6 +20,14 @@ Executar:
 sudo ./txt-guard
 ```
 
+Run in background (block mode recommended):
+
+```
+sudo nohup ./txt-guard &
+```
+
+
+
 ---
 
 In `config.json` use mode "interactive" or "block"
