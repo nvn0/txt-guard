@@ -26,3 +26,4 @@ go.work.sum
 *.db
 go_web_auth
 txt-guard
+access.log

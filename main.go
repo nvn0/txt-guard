@@ -96,6 +96,7 @@ func isAllowed(path string, whitelist []string) bool {
 	return false
 }
 
+// envia FAN_ALLOW ou FAN_DENY ao kernel.
 func answer(fanFD, eventFD int, allow bool) error {
 	response := make([]byte, 8)
 
@@ -271,7 +272,7 @@ func main() {
 				notifyBlocked(p, cfg.Notifications)
 			}
 
-			_ = unix.Close(eventFD)
+			_ = unix.Close(eventFD) // liberta o descritor associado ao evento.
 		}
 	}
 }

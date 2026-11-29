@@ -1,14 +1,39 @@
-
 package main
 
 import (
 	"fmt"
 	"log"
+	"os"
 	"os/exec"
+	"os/user"
+	"strconv"
+	"syscall"
 )
+
+// Envia notificação através do notify-send do cinnamon do linux mint
+
 
 func notifyBlocked(p Process, enabled bool) {
 	if !enabled {
+		return
+	}
+
+	// Target desktop user.
+	u, err := user.Lookup("alpha")
+	if err != nil {
+		log.Println("Notification user:", err)
+		return
+	}
+
+	uid, err := strconv.Atoi(u.Uid)
+	if err != nil {
+		log.Println("Invalid UID:", err)
+		return
+	}
+
+	gid, err := strconv.Atoi(u.Gid)
+	if err != nil {
+		log.Println("Invalid GID:", err)
 		return
 	}
 
@@ -30,14 +55,25 @@ func notifyBlocked(p Process, enabled bool) {
 		body,
 	)
 
-	if err := cmd.Start(); err != nil {
-		log.Println("Notification error:", err)
-		return
+	cmd.SysProcAttr = &syscall.SysProcAttr{
+		Credential: &syscall.Credential{
+			Uid: uint32(uid),
+			Gid: uint32(gid),
+		},
 	}
 
-	go func() {
-		if err := cmd.Wait(); err != nil {
-			log.Println("Notification process:", err)
-		}
-	}()
+	runtimeDir := "/run/user/" + u.Uid
+
+	cmd.Env = append(os.Environ(),
+		"HOME="+u.HomeDir,
+		"USER=alpha",
+		"LOGNAME=alpha",
+		"XDG_RUNTIME_DIR="+runtimeDir,
+		"DBUS_SESSION_BUS_ADDRESS=unix:path="+runtimeDir+"/bus",
+	)
+
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		log.Printf("Notification error: %v | %s", err, output)
+	}
 }
