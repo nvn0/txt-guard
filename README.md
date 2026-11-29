@@ -1,0 +1,25 @@
+# txt-guard
+
+
+Different antivirus, more like a decoy or a reverse trojan
+
+
+---
+
+```
+go mod tidy
+``` 
+
+```
+go build -o txt-guard .
+```
+
+Executar:
+
+```
+sudo ./txt-guard
+```
+
+---
+
+In `config.json` use mode "interactive" or "block"

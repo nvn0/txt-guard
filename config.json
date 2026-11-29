@@ -1,4 +1,6 @@
 {
     "target": "/home/alpha/Desktop/passwords.txt",
-    "whitelist": ["/usr/bin/obsidian", "/usr/bin/zed"]
+    "mode": "block",
+    "notifications": true,
+    "whitelist": ["/usr/bin/obsidian", "/home/alpha/.local/bin/zed"]
 }

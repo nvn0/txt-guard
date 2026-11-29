@@ -17,6 +17,8 @@ const metadataSize = 24
 
 type Config struct {
 	Target    string   `json:"target"`
+	Mode      string   `json:"mode"`
+	Notifications bool `json:"notifications"`
 	Whitelist []string `json:"whitelist"`
 }
 
@@ -53,6 +55,10 @@ func loadConfig() (Config, error) {
 		cfg.Whitelist[i] = resolved
 	}
 
+	if cfg.Mode != "interactive" && cfg.Mode != "block" {
+    	return cfg, fmt.Errorf("invalid mode %q: use interactive or block", cfg.Mode)
+	}
+
 	return cfg, nil
 }
 
@@ -80,6 +86,7 @@ func getProcess(pid int) Process {
 	return p
 }
 
+// Return true se o programa estiver na whitelist
 func isAllowed(path string, whitelist []string) bool {
 	for _, allowed := range whitelist {
 		if path == allowed {
@@ -219,11 +226,9 @@ func main() {
 			p := getProcess(pid)
 
 			if isAllowed(p.Path, cfg.Whitelist) {
-				logger.Printf(
-					"ALLOW PID=%d PPID=%s NAME=%s PATH=%s",
-					p.PID, p.PPID, p.Name, p.Path,
-				)
+				logger.Printf("ALLOW PID=%d PPID=%s NAME=%s PATH=%s", p.PID, p.PPID, p.Name, p.Path)
 
+				// permite o acesso ao programa da whitelist
 				if err := answer(fanFD, eventFD, true); err != nil {
 					log.Println("Allow response:", err)
 				}
@@ -232,33 +237,38 @@ func main() {
 				continue
 			}
 
-			fmt.Println("--------------------------------")
-			fmt.Println("BLOCKED ACCESS REQUEST")
-			fmt.Printf("PID:  %d\n", p.PID)
-			fmt.Printf("PPID: %s\n", p.PPID)
-			fmt.Printf("Name: %s\n", p.Name)
-			fmt.Printf("Path: %s\n", p.Path)
-			fmt.Println("--------------------------------")
-			fmt.Print("Allow access? [y/N]: ")
+			logger.Printf("BLOCKED ACCESS REQUEST PID=%d PPID=%s NAME=%s PATH=%s", p.PID, p.PPID, p.Name, p.Path,)
 
-			input, readErr := reader.ReadString('\n')
-			allow := readErr == nil &&
-				strings.EqualFold(strings.TrimSpace(input), "y")
+			allow := false
 
-			if allow {
-				logger.Printf(
-					"MANUAL ALLOW PID=%d NAME=%s PATH=%s",
-					p.PID, p.Name, p.Path,
-				)
-			} else {
-				logger.Printf(
-					"DENY PID=%d NAME=%s PATH=%s",
-					p.PID, p.Name, p.Path,
-				)
+			if cfg.Mode == "interactive" {
+			    fmt.Println("--------------------------------")
+			    fmt.Println("BLOCKED ACCESS REQUEST")
+			    fmt.Printf("PID:  %d\n", p.PID)
+			    fmt.Printf("PPID: %s\n", p.PPID)
+			    fmt.Printf("Name: %s\n", p.Name)
+			    fmt.Printf("Path: %s\n", p.Path)
+			    fmt.Println("--------------------------------")
+			    fmt.Print("Allow access? [y/N]: ")
+
+			    input, readErr := reader.ReadString('\n')
+
+			    allow = readErr == nil && strings.EqualFold(strings.TrimSpace(input), "y")
 			}
 
+			if allow {
+		    	logger.Printf("MANUAL ALLOW PID=%d NAME=%s PATH=%s", p.PID, p.Name, p.Path)
+			} else {
+		    	logger.Printf("DENY PID=%d NAME=%s PATH=%s MODE=%s", p.PID, p.Name, p.Path, cfg.Mode)
+			}
+
+			// bloqueia ou permite o acesso conforme o valor de allow
 			if err := answer(fanFD, eventFD, allow); err != nil {
-				log.Println("Permission response:", err)
+		    	log.Println("Permission response:", err)
+			}
+
+			if !allow {
+				notifyBlocked(p, cfg.Notifications)
 			}
 
 			_ = unix.Close(eventFD)

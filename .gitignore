@@ -25,3 +25,4 @@ go.work.sum
 .env
 *.db
 go_web_auth
+txt-guard
